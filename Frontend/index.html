@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management System</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5b6778;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 32px 16px;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .header {
+      margin-bottom: 20px;
+    }
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+    }
+    .header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+      margin-bottom: 20px;
+    }
+    form {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1.3fr 0.8fr auto;
+      gap: 10px;
+    }
+    input {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus {
+      border-color: var(--primary);
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-add {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-add:hover { background: var(--primary-hover); }
+    .btn-edit {
+      background: #eff6ff;
+      color: var(--primary);
+      margin-right: 6px;
+    }
+    .btn-delete {
+      background: #fef2f2;
+      color: var(--danger);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 14px;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: #f8fafc;
+    }
+    @media (max-width: 720px) {
+      form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Student Management System</h1>
+      <p>Express + MongoDB CRUD Dashboard</p>
+    </div>
+
+    <div class="card">
+      <form id="studentForm">
+        <input id="name" placeholder="Student Name" required />
+        <input id="rollNo" placeholder="Roll No" required />
+        <input id="course" placeholder="Course" required />
+        <input id="age" type="number" placeholder="Age" min="1" required />
+        <button class="btn-add" type="submit">Add Student</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Roll No</th>
+            <th>Course</th>
+            <th>Age</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API = window.API_BASE_URL || "http://localhost:5000/api/students";
+
+    async function loadStudents() {
+      const res = await fetch(API);
+      const data = await res.json();
+      const tbody = document.getElementById("rows");
+      tbody.innerHTML = "";
+
+      data.forEach((s) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${s.name}</td>
+          <td>${s.rollNo}</td>
+          <td>${s.course}</td>
+          <td>${s.age}</td>
+          <td>
+            <button class="btn-edit" onclick="editAge('${s._id}', ${s.age})">Edit Age</button>
+            <button class="btn-delete" onclick="deleteStudent('${s._id}')">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("studentForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById("name").value.trim(),
+        rollNo: document.getElementById("rollNo").value.trim(),
+        course: document.getElementById("course").value.trim(),
+        age: Number(document.getElementById("age").value)
+      };
+
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        return alert(err.error || "Failed to add student");
+      }
+
+      e.target.reset();
+      loadStudents();
+    });
+
+    async function editAge(id, currentAge) {
+      const nextAge = prompt("Enter new age:", currentAge);
+      if (!nextAge) return;
+
+      await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ age: Number(nextAge) })
+      });
+      loadStudents();
+    }
+
+    async function deleteStudent(id) {
+      await fetch(`${API}/${id}`, { method: "DELETE" });
+      loadStudents();
+    }
+
+    loadStudents();
+  </script>
+</body>
+</html>
